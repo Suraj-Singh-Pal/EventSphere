@@ -7,6 +7,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.access.AccessDeniedException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -61,5 +62,14 @@ public ResponseEntity<ApiResponse<Void>> handleBadCredentialsException(
     return ResponseEntity
             .status(HttpStatus.UNAUTHORIZED)
             .body(ApiResponse.error("Invalid email or password"));
+}
+
+@ExceptionHandler(AccessDeniedException.class)
+public ResponseEntity<ApiResponse<Void>> handleAccessDeniedException(
+        AccessDeniedException exception) {
+
+    return ResponseEntity
+            .status(HttpStatus.FORBIDDEN)
+            .body(ApiResponse.error("Access denied"));
 }
 }
