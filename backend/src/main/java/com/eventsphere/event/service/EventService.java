@@ -1,0 +1,208 @@
+package com.eventsphere.event.service;
+
+import com.eventsphere.common.exception.DuplicateResourceException;
+import com.eventsphere.common.exception.ResourceNotFoundException;
+import com.eventsphere.event.dto.EventRequest;
+import com.eventsphere.event.dto.EventResponse;
+import com.eventsphere.event.entity.Event;
+import com.eventsphere.event.entity.EventStatus;
+import com.eventsphere.event.repository.EventRepository;
+import com.eventsphere.user.entity.User;
+import com.eventsphere.user.repository.UserRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+@Service
+public class EventService {
+
+    private final EventRepository eventRepository;
+    private final UserRepository userRepository;
+
+    public EventService(
+            EventRepository eventRepository,
+            UserRepository userRepository) {
+        this.eventRepository = eventRepository;
+        this.userRepository = userRepository;
+    }
+
+    @Transactional
+    public EventResponse createEvent(EventRequest request, String organizerEmail) {
+
+        User organizer = userRepository.findByEmail(organizerEmail)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Organizer not found"));
+
+        validateEventDates(
+                request.startDateTime(),
+                request.endDateTime()
+        );
+
+        Event event = new Event();
+
+        event.setTitle(request.title().trim());
+        event.setDescription(request.description().trim());
+        event.setCategory(request.category().trim());
+        event.setVenue(request.venue().trim());
+        event.setCity(request.city().trim());
+        event.setStartDateTime(request.startDateTime());
+        event.setEndDateTime(request.endDateTime());
+        event.setTotalCapacity(request.totalCapacity());
+        event.setStatus(EventStatus.DRAFT);
+        event.setOrganizer(organizer);
+
+        Event savedEvent = eventRepository.save(event);
+
+        return toResponse(savedEvent);
+    }
+
+    @Transactional(readOnly = true)
+    public List<EventResponse> getPublishedEvents() {
+
+        return eventRepository.findByStatus(EventStatus.PUBLISHED)
+                .stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public EventResponse getPublishedEventById(Long id) {
+
+        Event event = eventRepository
+                .findByIdAndStatus(id, EventStatus.PUBLISHED)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Published event not found"));
+
+        return toResponse(event);
+    }
+
+    @Transactional(readOnly = true)
+    public List<EventResponse> getMyEvents(String organizerEmail) {
+
+        User organizer = userRepository.findByEmail(organizerEmail)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Organizer not found"));
+
+        return eventRepository.findByOrganizer_Id(organizer.getId())
+                .stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    @Transactional
+public EventResponse publishEvent(Long eventId, String organizerEmail) {
+
+    User organizer = userRepository.findByEmail(organizerEmail)
+            .orElseThrow(() -> new ResourceNotFoundException("Organizer not found"));
+
+    Event event = eventRepository.findByIdAndOrganizer_Id(eventId, organizer.getId())
+            .orElseThrow(() -> new ResourceNotFoundException("Event not found"));
+
+    if (event.getStatus() != EventStatus.DRAFT) {
+        throw new IllegalStateException("Only draft events can be published");
+    }
+
+    event.setStatus(EventStatus.PUBLISHED);
+
+    Event savedEvent = eventRepository.save(event);
+
+    return toResponse(savedEvent);
+}
+
+    @Transactional
+public EventResponse updateEvent(Long eventId, EventRequest request, String organizerEmail) {
+
+    User organizer = userRepository.findByEmail(organizerEmail)
+            .orElseThrow(() -> new ResourceNotFoundException("Organizer not found"));
+
+    Event event = eventRepository.findByIdAndOrganizer_Id(eventId, organizer.getId())
+            .orElseThrow(() -> new ResourceNotFoundException("Event not found"));
+
+    if (event.getStatus() == EventStatus.CANCELLED
+            || event.getStatus() == EventStatus.COMPLETED) {
+        throw new IllegalStateException("Cancelled or completed events cannot be updated");
+    }
+
+    if (!request.startDateTime().isAfter(java.time.LocalDateTime.now())) {
+        throw new IllegalArgumentException("Event start date must be in the future");
+    }
+
+    if (!request.endDateTime().isAfter(request.startDateTime())) {
+        throw new IllegalArgumentException("Event end date must be after start date");
+    }
+
+    event.setTitle(request.title());
+    event.setDescription(request.description());
+    event.setCategory(request.category());
+    event.setVenue(request.venue());
+    event.setCity(request.city());
+    event.setStartDateTime(request.startDateTime());
+    event.setEndDateTime(request.endDateTime());
+    event.setTotalCapacity(request.totalCapacity());
+
+    Event updatedEvent = eventRepository.save(event);
+
+    return toResponse(updatedEvent);
+}
+
+    @Transactional
+public EventResponse cancelEvent(Long eventId, String organizerEmail) {
+
+    User organizer = userRepository.findByEmail(organizerEmail)
+            .orElseThrow(() -> new ResourceNotFoundException("Organizer not found"));
+
+    Event event = eventRepository.findByIdAndOrganizer_Id(eventId, organizer.getId())
+            .orElseThrow(() -> new ResourceNotFoundException("Event not found"));
+
+    if (event.getStatus() == EventStatus.CANCELLED) {
+        throw new DuplicateResourceException("Event is already cancelled");
+    }
+
+    if (event.getStatus() == EventStatus.COMPLETED) {
+        throw new IllegalArgumentException("Completed events cannot be cancelled");
+    }
+
+    event.setStatus(EventStatus.CANCELLED);
+
+    Event cancelledEvent = eventRepository.save(event);
+
+    return toResponse(cancelledEvent);
+}
+
+    private void validateEventDates(
+            LocalDateTime startDateTime,
+            LocalDateTime endDateTime) {
+
+        if (!startDateTime.isAfter(LocalDateTime.now())) {
+            throw new IllegalArgumentException(
+                    "Event start date must be in the future");
+        }
+
+        if (!endDateTime.isAfter(startDateTime)) {
+            throw new IllegalArgumentException(
+                    "Event end date must be after start date");
+        }
+    }
+
+    private EventResponse toResponse(Event event) {
+
+        return new EventResponse(
+                event.getId(),
+                event.getTitle(),
+                event.getDescription(),
+                event.getCategory(),
+                event.getVenue(),
+                event.getCity(),
+                event.getStartDateTime(),
+                event.getEndDateTime(),
+                event.getTotalCapacity(),
+                event.getStatus(),
+                event.getOrganizer().getId(),
+                event.getOrganizer().getName(),
+                event.getCreatedAt(),
+                event.getUpdatedAt()
+        );
+    }
+}
