@@ -8,7 +8,9 @@ import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
-
+import com.eventsphere.event.dto.EventSearchResponse;
+import org.springframework.format.annotation.DateTimeFormat;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @RestController
@@ -127,4 +129,29 @@ public ApiResponse<EventResponse> cancelEvent(
     );
 }
 
+@GetMapping("/search")
+public ApiResponse<EventSearchResponse<EventResponse>> searchEvents(
+        @RequestParam(required = false) String city,
+        @RequestParam(required = false) String category,
+        @RequestParam(required = false)
+        @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+        LocalDateTime startDate,
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "10") int size
+) {
+
+    EventSearchResponse<EventResponse> response =
+            eventService.searchPublishedEvents(
+                    city,
+                    category,
+                    startDate,
+                    page,
+                    size
+            );
+
+    return ApiResponse.success(
+            "Events fetched successfully",
+            response
+    );
+}
 }

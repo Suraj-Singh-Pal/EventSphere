@@ -11,8 +11,12 @@ import com.eventsphere.user.entity.User;
 import com.eventsphere.user.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
+import com.eventsphere.event.dto.EventSearchResponse;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import java.time.LocalDateTime;
+
 import java.util.List;
 
 @Service
@@ -205,4 +209,57 @@ public EventResponse cancelEvent(Long eventId, String organizerEmail) {
                 event.getUpdatedAt()
         );
     }
+
+    public EventSearchResponse<EventResponse> searchPublishedEvents(
+        String city,
+        String category,
+        LocalDateTime startDate,
+        int page,
+        int size
+) {
+
+    if (page < 0) {
+        throw new IllegalArgumentException(
+                "Page number cannot be negative"
+        );
+    }
+
+    if (size < 1 || size > 100) {
+        throw new IllegalArgumentException(
+                "Page size must be between 1 and 100"
+        );
+    }
+
+    String normalizedCity = (city == null || city.isBlank())
+            ? null
+            : city.trim();
+
+    String normalizedCategory =
+            (category == null || category.isBlank())
+                    ? null
+                    : category.trim();
+
+    Pageable pageable = PageRequest.of(page, size);
+
+    Page<Event> eventPage = eventRepository.searchPublishedEvents(
+            EventStatus.PUBLISHED,
+            normalizedCity,
+            normalizedCategory,
+            startDate,
+            pageable
+    );
+
+    return new EventSearchResponse<>(
+            eventPage.getContent().stream()
+                    .map(this::toResponse)
+                    .toList(),
+            eventPage.getNumber(),
+            eventPage.getSize(),
+            eventPage.getTotalElements(),
+            eventPage.getTotalPages(),
+            eventPage.isFirst(),
+            eventPage.isLast()
+    );
+}
+
 }

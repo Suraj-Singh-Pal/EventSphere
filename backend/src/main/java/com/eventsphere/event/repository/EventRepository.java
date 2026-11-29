@@ -4,7 +4,11 @@ import com.eventsphere.event.entity.Event;
 import com.eventsphere.event.entity.EventStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
-
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -25,4 +29,30 @@ long countByOrganizer_IdAndStatus(
         Long organizerId,
         EventStatus status
 );
+
+    @Query("""
+        SELECT e FROM Event e
+        WHERE e.status = :status
+        AND (
+            :city IS NULL
+            OR LOWER(e.city) LIKE LOWER(CONCAT('%', :city, '%'))
+        )
+        AND (
+            :category IS NULL
+            OR LOWER(e.category) = LOWER(:category)
+        )
+        AND (
+            :startDate IS NULL
+            OR e.startDateTime >= :startDate
+        )
+        ORDER BY e.startDateTime ASC
+        """)
+Page<Event> searchPublishedEvents(
+        @Param("status") EventStatus status,
+        @Param("city") String city,
+        @Param("category") String category,
+        @Param("startDate") LocalDateTime startDate,
+        Pageable pageable
+);
+
 }
