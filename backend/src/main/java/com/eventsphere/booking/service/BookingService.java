@@ -18,6 +18,8 @@ import java.util.List;
 import java.math.BigDecimal;
 import java.util.UUID;
 import com.eventsphere.common.exception.ResourceNotFoundException;
+import com.eventsphere.notification.service.NotificationService;
+import com.eventsphere.notification.entity.Notification;
 
 @Service
 public class BookingService {
@@ -26,18 +28,21 @@ public class BookingService {
     private final TicketTypeRepository ticketTypeRepository;
     private final EventRepository eventRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     public BookingService(
-            BookingRepository bookingRepository,
-            TicketTypeRepository ticketTypeRepository,
-            EventRepository eventRepository,
-            UserRepository userRepository
-    ) {
-        this.bookingRepository = bookingRepository;
-        this.ticketTypeRepository = ticketTypeRepository;
-        this.eventRepository = eventRepository;
-        this.userRepository = userRepository;
-    }
+        BookingRepository bookingRepository,
+        TicketTypeRepository ticketTypeRepository,
+        EventRepository eventRepository,
+        UserRepository userRepository,
+        NotificationService notificationService
+) {
+    this.bookingRepository = bookingRepository;
+    this.ticketTypeRepository = ticketTypeRepository;
+    this.eventRepository = eventRepository;
+    this.userRepository = userRepository;
+    this.notificationService = notificationService;
+}
 
     // Create a booking
     @Transactional
@@ -103,6 +108,13 @@ public class BookingService {
         booking.setTicketType(ticketType);
 
         Booking savedBooking = bookingRepository.save(booking);
+
+        notificationService.createNotification(
+        user.getId(),
+        "Booking Initiated",
+        "Your booking for " + event.getTitle()
+                + " has been initiated. Complete payment to confirm your booking."
+);
 
         return toResponse(savedBooking);
     }

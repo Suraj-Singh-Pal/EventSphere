@@ -16,7 +16,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
+import com.eventsphere.notification.service.NotificationService;
 import java.util.UUID;
 
 @Service
@@ -24,17 +24,20 @@ public class PaymentService {
 
     private final PaymentRepository paymentRepository;
     private final BookingRepository bookingRepository;
+    private final NotificationService notificationService;
 
     @PersistenceContext
     private EntityManager entityManager;
 
     public PaymentService(
-            PaymentRepository paymentRepository,
-            BookingRepository bookingRepository
-    ) {
-        this.paymentRepository = paymentRepository;
-        this.bookingRepository = bookingRepository;
-    }
+        PaymentRepository paymentRepository,
+        BookingRepository bookingRepository,
+        NotificationService notificationService
+) {
+    this.paymentRepository = paymentRepository;
+    this.bookingRepository = bookingRepository;
+    this.notificationService = notificationService;
+}
 
     @Transactional
     public PaymentResponse initiatePayment(
@@ -137,11 +140,20 @@ public class PaymentService {
         }
 
         if (request.success()) {
-            payment.setStatus(PaymentStatus.SUCCESS);
-            booking.setStatus(BookingStatus.CONFIRMED);
-        } else {
-            payment.setStatus(PaymentStatus.FAILED);
-        }
+
+    payment.setStatus(PaymentStatus.SUCCESS);
+    booking.setStatus(BookingStatus.CONFIRMED);
+
+    notificationService.createNotification(
+            booking.getUser().getId(),
+            "Payment Successful",
+            "Your payment for " + booking.getEvent().getTitle()
+                    + " was successful. Your booking is confirmed."
+    );
+
+} else {
+    payment.setStatus(PaymentStatus.FAILED);
+}
 
         Payment savedPayment = paymentRepository.save(payment);
 

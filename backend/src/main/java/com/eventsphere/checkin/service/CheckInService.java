@@ -9,7 +9,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
-
+import com.eventsphere.notification.service.NotificationService;
 import java.time.LocalDateTime;
 
 @Service
@@ -17,14 +17,17 @@ public class CheckInService {
 
     private final DigitalTicketRepository digitalTicketRepository;
     private final EntityManager entityManager;
+    private final NotificationService notificationService;
 
     public CheckInService(
-            DigitalTicketRepository digitalTicketRepository,
-            EntityManager entityManager
-    ) {
-        this.digitalTicketRepository = digitalTicketRepository;
-        this.entityManager = entityManager;
-    }
+        DigitalTicketRepository digitalTicketRepository,
+        EntityManager entityManager,
+        NotificationService notificationService
+) {
+    this.digitalTicketRepository = digitalTicketRepository;
+    this.entityManager = entityManager;
+    this.notificationService = notificationService;
+}
 
     @Transactional
     public CheckInResponse checkIn(
@@ -72,6 +75,13 @@ public class CheckInService {
         ticket.setCheckedInAt(LocalDateTime.now());
 
         digitalTicketRepository.save(ticket);
+
+        notificationService.createNotification(
+        booking.getUser().getId(),
+        "Event Check-in Successful",
+        "You have successfully checked in for "
+                + event.getTitle() + ". Enjoy the event!"
+);
 
         return new CheckInResponse(
                 ticket.getId(),
