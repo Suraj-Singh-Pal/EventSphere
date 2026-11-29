@@ -4,7 +4,7 @@ package com.eventsphere.checkin.repository;
 import com.eventsphere.checkin.entity.DigitalTicket;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
-
+import com.eventsphere.checkin.entity.CheckInStatus;
 import java.util.List;
 import java.util.Optional;
 
@@ -16,4 +16,10 @@ public interface DigitalTicketRepository extends JpaRepository<DigitalTicket, Lo
     Optional<DigitalTicket> findByBooking_Id(Long bookingId);
 
     List<DigitalTicket> findByBooking_User_Email(String email);
+
+    long countByBooking_Event_Organizer_IdAndCheckInStatus(
+        Long organizerId,
+        CheckInStatus checkInStatus
+);
+
 }

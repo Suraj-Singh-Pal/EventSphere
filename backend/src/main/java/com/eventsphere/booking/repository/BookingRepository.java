@@ -7,6 +7,7 @@ import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import com.eventsphere.booking.entity.BookingStatus;
 
 import java.util.List;
 import java.util.Optional;
@@ -29,6 +30,24 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 Optional<Booking> findByIdAndUserEmailWithLock(
         @Param("bookingId") Long bookingId,
         @Param("email") String email
+);
+
+long countByEvent_Organizer_Id(Long organizerId);
+
+long countByEvent_Organizer_IdAndStatus(
+        Long organizerId,
+        BookingStatus status
+);
+
+@Query("""
+        SELECT COALESCE(SUM(b.quantity), 0)
+        FROM Booking b
+        WHERE b.event.organizer.id = :organizerId
+        AND b.status = :status
+        """)
+Long sumQuantityByOrganizerAndStatus(
+        @Param("organizerId") Long organizerId,
+        @Param("status") BookingStatus status
 );
 
 }
