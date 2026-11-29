@@ -22,4 +22,10 @@ public interface DigitalTicketRepository extends JpaRepository<DigitalTicket, Lo
         CheckInStatus checkInStatus
 );
 
+boolean existsByBooking_User_IdAndBooking_Event_IdAndCheckInStatus(
+        Long userId,
+        Long eventId,
+        CheckInStatus checkInStatus
+);
+
 }
