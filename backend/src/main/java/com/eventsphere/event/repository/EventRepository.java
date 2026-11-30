@@ -1,5 +1,6 @@
 package com.eventsphere.event.repository;
 
+import com.eventsphere.booking.entity.BookingStatus;
 import com.eventsphere.event.entity.Event;
 import com.eventsphere.event.entity.EventStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -11,6 +12,7 @@ import org.springframework.data.repository.query.Param;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.math.BigDecimal;
 
 @Repository
 public interface EventRepository extends JpaRepository<Event, Long> {
@@ -53,6 +55,17 @@ Page<Event> searchPublishedEvents(
         @Param("category") String category,
         @Param("startDate") LocalDateTime startDate,
         Pageable pageable
+);
+
+@Query("""
+        SELECT COALESCE(SUM(b.totalAmount), 0)
+        FROM Booking b
+        WHERE b.event.id = :eventId
+        AND b.status = :status
+        """)
+BigDecimal sumRevenueByEventAndStatus(
+        @Param("eventId") Long eventId,
+        @Param("status") BookingStatus status
 );
 
 }

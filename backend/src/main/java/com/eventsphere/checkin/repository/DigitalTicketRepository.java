@@ -28,4 +28,9 @@ boolean existsByBooking_User_IdAndBooking_Event_IdAndCheckInStatus(
         CheckInStatus checkInStatus
 );
 
+long countByBooking_Event_IdAndCheckInStatus(
+        Long eventId,
+        CheckInStatus checkInStatus
+);
+
 }

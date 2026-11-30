@@ -26,4 +26,7 @@ public interface TicketTypeRepository extends JpaRepository<TicketType, Long> {
     Optional<TicketType> findByIdWithLock(
             @Param("ticketId") Long ticketId
     );
+
+    List<TicketType> findByEvent_IdOrderByIdAsc(Long eventId);
+
 }

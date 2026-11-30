@@ -8,7 +8,7 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import com.eventsphere.booking.entity.BookingStatus;
-
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
@@ -47,6 +47,28 @@ long countByEvent_Organizer_IdAndStatus(
         """)
 Long sumQuantityByOrganizerAndStatus(
         @Param("organizerId") Long organizerId,
+        @Param("status") BookingStatus status
+);
+
+@Query("""
+        SELECT COALESCE(SUM(b.totalAmount), 0)
+        FROM Booking b
+        WHERE b.event.id = :eventId
+        AND b.status = :status
+        """)
+BigDecimal sumRevenueByEventAndStatus(
+        @Param("eventId") Long eventId,
+        @Param("status") BookingStatus status
+);
+
+@Query("""
+        SELECT COALESCE(SUM(b.totalAmount), 0)
+        FROM Booking b
+        WHERE b.ticketType.id = :ticketTypeId
+        AND b.status = :status
+        """)
+BigDecimal sumRevenueByTicketTypeAndStatus(
+        @Param("ticketTypeId") Long ticketTypeId,
         @Param("status") BookingStatus status
 );
 
