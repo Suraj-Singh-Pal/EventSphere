@@ -68,4 +68,10 @@ BigDecimal sumRevenueByEventAndStatus(
         @Param("status") BookingStatus status
 );
 
+@Query("SELECT COUNT(e) FROM Event e")
+Long countTotalEvents();
+
+@Query("SELECT COUNT(e) FROM Event e WHERE e.status = :status")
+Long countEventsByStatus(@Param("status") EventStatus status);
+
 }

@@ -43,10 +43,18 @@ public class SecurityConfig {
                 )
 
                 .exceptionHandling(exception -> exception
-                        .authenticationEntryPoint(
-                                authenticationEntryPoint
-                        )
-                )
+        .authenticationEntryPoint((request, response, authException) -> {
+            System.out.println("AUTHENTICATION ERROR: " + authException.getMessage());
+            response.sendError(401, "Unauthorized");
+        })
+        .accessDeniedHandler((request, response, accessDeniedException) -> {
+    System.out.println("ACCESS DENIED ERROR: " + accessDeniedException.getMessage());
+
+    response.setStatus(HttpStatus.FORBIDDEN.value());
+    response.setContentType("application/json");
+    response.getWriter().write("{\"success\":false,\"message\":\"Access Denied\"}");
+})
+)
 
                 .authorizeHttpRequests(auth -> auth
 
@@ -61,6 +69,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/events", "/api/v1/events/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/reviews/events/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/qna/events/**").permitAll()
+                        .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )
 

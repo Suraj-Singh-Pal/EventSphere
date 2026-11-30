@@ -72,5 +72,17 @@ BigDecimal sumRevenueByTicketTypeAndStatus(
         @Param("status") BookingStatus status
 );
 
+@Query("SELECT COUNT(b) FROM Booking b")
+Long countTotalBookings();
+
+@Query("SELECT COUNT(b) FROM Booking b WHERE b.status = :status")
+Long countBookingsByStatus(@Param("status") BookingStatus status);
+
+@Query("SELECT COALESCE(SUM(b.quantity), 0) FROM Booking b WHERE b.status = :status")
+Long sumTicketsByStatus(@Param("status") BookingStatus status);
+
+@Query("SELECT COALESCE(SUM(b.totalAmount), 0) FROM Booking b WHERE b.status = :status")
+BigDecimal sumRevenueByStatus(@Param("status") BookingStatus status);
+
 }
 

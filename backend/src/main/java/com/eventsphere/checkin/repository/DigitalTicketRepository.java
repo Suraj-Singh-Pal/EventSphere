@@ -33,4 +33,6 @@ long countByBooking_Event_IdAndCheckInStatus(
         CheckInStatus checkInStatus
 );
 
+Long countByCheckInStatus(CheckInStatus checkInStatus);
+
 }
