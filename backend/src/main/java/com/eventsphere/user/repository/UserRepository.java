@@ -22,4 +22,6 @@ Long countTotalUsers();
 Long countUsersByRole(@Param("role") UserRole role);
 
 List<User> findAllByOrderByIdAsc();
+
+Optional<User> findById(Long id);
 }
