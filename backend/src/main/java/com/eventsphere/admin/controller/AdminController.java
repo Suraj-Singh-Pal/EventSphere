@@ -6,7 +6,8 @@ import com.eventsphere.user.service.UserMapper;
 import com.eventsphere.user.service.UserService;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-
+import com.eventsphere.admin.dto.AdminUserResponse;
+import com.eventsphere.admin.service.AdminUserService;
 import java.util.List;
 
 @RestController
@@ -16,14 +17,17 @@ public class AdminController {
 
     private final UserService userService;
     private final UserMapper userMapper;
+    private final AdminUserService adminUserService;
 
     public AdminController(
-            UserService userService,
-            UserMapper userMapper) {
+        UserService userService,
+        UserMapper userMapper,
+        AdminUserService adminUserService) {
 
-        this.userService = userService;
-        this.userMapper = userMapper;
-    }
+    this.userService = userService;
+    this.userMapper = userMapper;
+    this.adminUserService = adminUserService;
+}
 
     @GetMapping("/test")
     public ApiResponse<String> testAdminAccess() {
@@ -47,4 +51,18 @@ public class AdminController {
                 users
         );
     }
+
+    @PatchMapping("/users/{userId}/status")
+public ApiResponse<AdminUserResponse> updateUserStatus(
+        @PathVariable Long userId,
+        @RequestParam boolean enabled) {
+
+    AdminUserResponse user = adminUserService.updateUserStatus(userId, enabled);
+
+    return ApiResponse.success(
+            enabled ? "User enabled successfully" : "User disabled successfully",
+            user
+    );
+}
+
 }

@@ -7,6 +7,7 @@ import com.eventsphere.user.entity.UserRole;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import java.util.Optional;
+import java.util.List;
 
 public interface UserRepository extends JpaRepository<User, Long> {
 
@@ -19,4 +20,6 @@ Long countTotalUsers();
 
 @Query("SELECT COUNT(u) FROM User u WHERE u.role = :role")
 Long countUsersByRole(@Param("role") UserRole role);
+
+List<User> findAllByOrderByIdAsc();
 }
