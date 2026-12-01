@@ -21,6 +21,12 @@ import com.eventsphere.booking.entity.Booking;
 import com.eventsphere.booking.entity.BookingStatus;
 import com.eventsphere.notification.service.NotificationService;
 import java.util.List;
+import com.eventsphere.payment.entity.Payment;
+import com.eventsphere.payment.entity.PaymentStatus;
+import com.eventsphere.payment.repository.PaymentRepository;
+import com.eventsphere.refund.entity.Refund;
+import com.eventsphere.refund.entity.RefundStatus;
+import com.eventsphere.refund.repository.RefundRepository;
 
 @Service
 public class EventService {
@@ -29,17 +35,23 @@ public class EventService {
     private final UserRepository userRepository;
     private final BookingRepository bookingRepository;
     private final NotificationService notificationService;
+    private final PaymentRepository paymentRepository;
+private final RefundRepository refundRepository;
 
     public EventService(
         EventRepository eventRepository,
         UserRepository userRepository,
         BookingRepository bookingRepository,
-        NotificationService notificationService) {
+        NotificationService notificationService,
+        PaymentRepository paymentRepository,
+        RefundRepository refundRepository) {
 
     this.eventRepository = eventRepository;
     this.userRepository = userRepository;
     this.bookingRepository = bookingRepository;
     this.notificationService = notificationService;
+    this.paymentRepository = paymentRepository;
+    this.refundRepository = refundRepository;
 }
 
     @Transactional
@@ -193,18 +205,46 @@ return toResponse(cancelledEvent);
 
     for (Booking booking : bookings) {
 
-        if (booking.getStatus() == BookingStatus.CONFIRMED) {
-
-            notificationService.createNotification(
-                    booking.getUser().getId(),
-                    "Event Cancelled",
-                    "The event \"" + event.getTitle()
-                            + "\" has been cancelled by the organizer. "
-                            + "Your booking reference is "
-                            + booking.getBookingReference()
-                            + ". Please check your refund status."
-            );
+        if (booking.getStatus() != BookingStatus.CONFIRMED) {
+            continue;
         }
+
+        // Find successful payment for this booking
+        Payment payment = paymentRepository.findByBooking_Id(booking.getId())
+                .stream()
+                .filter(p -> p.getStatus() == PaymentStatus.SUCCESS)
+                .findFirst()
+                .orElse(null);
+
+        // Automatically create refund request if payment exists
+        if (payment != null
+                && refundRepository.findByBooking_Id(booking.getId()).isEmpty()) {
+
+            Refund refund = new Refund();
+
+            refund.setBooking(booking);
+            refund.setPayment(payment);
+            refund.setUser(booking.getUser());
+            refund.setReason(
+                    "Automatic refund request due to event cancellation: "
+                            + event.getTitle()
+            );
+            refund.setStatus(RefundStatus.REQUESTED);
+
+            refundRepository.save(refund);
+        }
+
+        // Send cancellation notification
+        notificationService.createNotification(
+                booking.getUser().getId(),
+                "Event Cancelled",
+                "The event \"" + event.getTitle()
+                        + "\" has been cancelled. "
+                        + "Your booking reference is "
+                        + booking.getBookingReference()
+                        + ". An automatic refund request has been created "
+                        + "if your payment was successful."
+        );
     }
 }
 
