@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.eventsphere.notification.service.NotificationService;
 import java.util.UUID;
+import com.eventsphere.waitlist.service.WaitlistService;
 
 @Service
 public class PaymentService {
@@ -25,6 +26,7 @@ public class PaymentService {
     private final PaymentRepository paymentRepository;
     private final BookingRepository bookingRepository;
     private final NotificationService notificationService;
+    private final WaitlistService waitlistService;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -32,11 +34,13 @@ public class PaymentService {
     public PaymentService(
         PaymentRepository paymentRepository,
         BookingRepository bookingRepository,
-        NotificationService notificationService
+        NotificationService notificationService,
+        WaitlistService waitlistService
 ) {
     this.paymentRepository = paymentRepository;
     this.bookingRepository = bookingRepository;
     this.notificationService = notificationService;
+    this.waitlistService = waitlistService;
 }
 
     @Transactional
@@ -143,6 +147,7 @@ public class PaymentService {
 
     payment.setStatus(PaymentStatus.SUCCESS);
     booking.setStatus(BookingStatus.CONFIRMED);
+    waitlistService.markOfferCompleted(booking.getId());
 
     notificationService.createNotification(
             booking.getUser().getId(),

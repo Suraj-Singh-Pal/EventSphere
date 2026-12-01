@@ -20,6 +20,11 @@ import java.util.UUID;
 import com.eventsphere.common.exception.ResourceNotFoundException;
 import com.eventsphere.notification.service.NotificationService;
 import com.eventsphere.notification.entity.Notification;
+import com.eventsphere.waitlist.service.WaitlistService;
+import com.eventsphere.waitlist.entity.WaitlistEntry;
+import com.eventsphere.waitlist.entity.WaitlistStatus;
+import java.time.LocalDateTime;
+
 
 @Service
 public class BookingService {
@@ -29,19 +34,22 @@ public class BookingService {
     private final EventRepository eventRepository;
     private final UserRepository userRepository;
     private final NotificationService notificationService;
+    private final WaitlistService waitlistService;
 
     public BookingService(
         BookingRepository bookingRepository,
         TicketTypeRepository ticketTypeRepository,
         EventRepository eventRepository,
         UserRepository userRepository,
-        NotificationService notificationService
+        NotificationService notificationService,
+        WaitlistService waitlistService
 ) {
     this.bookingRepository = bookingRepository;
     this.ticketTypeRepository = ticketTypeRepository;
     this.eventRepository = eventRepository;
     this.userRepository = userRepository;
     this.notificationService = notificationService;
+    this.waitlistService = waitlistService;
 }
 
     // Create a booking
@@ -180,7 +188,78 @@ public BookingResponse cancelBooking(
 
     Booking cancelledBooking = bookingRepository.save(booking);
 
-    return toResponse(cancelledBooking);
+// Process waitlist after inventory is released
+processWaitlistForTicketType(ticketType.getId());
+
+return toResponse(cancelledBooking);
+}
+
+@Transactional
+public void processWaitlistForTicketType(Long ticketTypeId) {
+
+    TicketType ticketType = ticketTypeRepository.findByIdWithLock(
+            ticketTypeId
+    ).orElseThrow(() -> new ResourceNotFoundException(
+            "Ticket type not found"
+    ));
+
+    if (!ticketType.getActive()) {
+        return;
+    }
+
+    if (ticketType.getQuantity() - ticketType.getSoldCount() <= 0) {
+        return;
+    }
+
+    List<com.eventsphere.waitlist.entity.WaitlistEntry> entries =
+            waitlistService.getWaitingEntriesForProcessing(ticketTypeId);
+
+    if (entries.isEmpty()) {
+        return;
+    }
+
+    var entry = entries.get(0);
+
+    User user = entry.getUser();
+    Event event = ticketType.getEvent();
+
+    // Reserve one ticket
+    ticketType.setSoldCount(ticketType.getSoldCount() + 1);
+    ticketTypeRepository.save(ticketType);
+
+    // Create pending booking
+    Booking booking = new Booking();
+
+    booking.setBookingReference(UUID.randomUUID().toString());
+    booking.setQuantity(1);
+    booking.setTotalAmount(ticketType.getPrice());
+    booking.setStatus(BookingStatus.PENDING);
+    booking.setUser(user);
+    booking.setEvent(event);
+    booking.setTicketType(ticketType);
+
+    Booking savedBooking = bookingRepository.save(booking);
+
+    // Mark waitlist entry as offered
+    entry.setStatus(
+            com.eventsphere.waitlist.entity.WaitlistStatus.OFFERED
+    );
+
+    entry.setBooking(savedBooking);
+    entry.setOfferedAt(java.time.LocalDateTime.now());
+    entry.setOfferExpiresAt(
+            java.time.LocalDateTime.now().plusHours(24)
+    );
+
+    waitlistService.saveEntry(entry);
+
+    notificationService.createNotification(
+            user.getId(),
+            "Ticket Offer Available",
+            "A ticket is now reserved for you for "
+                    + event.getTitle()
+                    + ". Complete payment within 24 hours."
+    );
 }
 
     // Convert booking entity to response DTO
@@ -199,4 +278,57 @@ public BookingResponse cancelBooking(
                 booking.getCreatedAt()
         );
     }
+
+    @Transactional
+public void processExpiredWaitlistOffers() {
+
+    List<WaitlistEntry> expiredOffers =
+            waitlistService.getExpiredOffers(LocalDateTime.now());
+
+    for (WaitlistEntry entry : expiredOffers) {
+
+        if (entry.getStatus() != WaitlistStatus.OFFERED) {
+            continue;
+        }
+
+        if (entry.getBooking() == null) {
+            entry.setStatus(WaitlistStatus.CANCELLED);
+            waitlistService.saveEntry(entry);
+            continue;
+        }
+
+        Booking offeredBooking = entry.getBooking();
+
+        if (offeredBooking.getStatus() == BookingStatus.CONFIRMED) {
+            entry.setStatus(WaitlistStatus.COMPLETED);
+            waitlistService.saveEntry(entry);
+            continue;
+        }
+
+        if (offeredBooking.getStatus() == BookingStatus.CANCELLED) {
+            entry.setStatus(WaitlistStatus.CANCELLED);
+            waitlistService.saveEntry(entry);
+            continue;
+        }
+
+        if (offeredBooking.getStatus() != BookingStatus.PENDING) {
+            continue;
+        }
+
+        try {
+            cancelBooking(
+                    offeredBooking.getId(),
+                    entry.getUser().getEmail()
+            );
+
+            entry.setStatus(WaitlistStatus.CANCELLED);
+            waitlistService.saveEntry(entry);
+
+        } catch (IllegalStateException exception) {
+            // Booking may have changed while expiry was processing.
+            // Leave the entry untouched for the next consistency check.
+        }
+    }
+}
+
 }
