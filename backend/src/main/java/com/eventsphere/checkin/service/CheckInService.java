@@ -11,6 +11,7 @@ import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 import com.eventsphere.notification.service.NotificationService;
 import java.time.LocalDateTime;
+import com.eventsphere.event.entity.EventStatus;
 
 @Service
 public class CheckInService {
@@ -62,6 +63,13 @@ public class CheckInService {
                     "Digital ticket not found"
             );
         }
+
+        // Prevent check-in for cancelled or non-published events
+if (event.getStatus() != EventStatus.PUBLISHED) {
+    throw new IllegalStateException(
+            "Check-in is not allowed for this event"
+    );
+}
 
         // Prevent duplicate check-in
         if (ticket.getCheckInStatus() == CheckInStatus.CHECKED_IN) {
