@@ -9,6 +9,9 @@ import org.springframework.web.bind.annotation.*;
 import com.eventsphere.admin.dto.AdminUserResponse;
 import com.eventsphere.admin.service.AdminUserService;
 import java.util.List;
+import com.eventsphere.admin.dto.AdminEventResponse;
+import com.eventsphere.admin.service.AdminEventService;
+
 
 @RestController
 @RequestMapping("/api/v1/admin")
@@ -18,15 +21,18 @@ public class AdminController {
     private final UserService userService;
     private final UserMapper userMapper;
     private final AdminUserService adminUserService;
+    private final AdminEventService adminEventService;
 
     public AdminController(
         UserService userService,
         UserMapper userMapper,
-        AdminUserService adminUserService) {
+        AdminUserService adminUserService,
+        AdminEventService adminEventService) {
 
     this.userService = userService;
     this.userMapper = userMapper;
     this.adminUserService = adminUserService;
+    this.adminEventService = adminEventService;
 }
 
     @GetMapping("/test")
@@ -62,6 +68,41 @@ public ApiResponse<AdminUserResponse> updateUserStatus(
     return ApiResponse.success(
             enabled ? "User enabled successfully" : "User disabled successfully",
             user
+    );
+}
+
+@GetMapping("/events")
+public ApiResponse<List<AdminEventResponse>> getAllEvents() {
+
+    List<AdminEventResponse> events = adminEventService.getAllEvents();
+
+    return ApiResponse.success(
+            "All events retrieved successfully",
+            events
+    );
+}
+
+    @GetMapping("/events/{eventId}")
+public ApiResponse<AdminEventResponse> getEventById(
+        @PathVariable Long eventId) {
+
+    AdminEventResponse event = adminEventService.getEventById(eventId);
+
+    return ApiResponse.success(
+            "Event details retrieved successfully",
+            event
+    );
+}
+
+    @PatchMapping("/events/{eventId}/cancel")
+public ApiResponse<AdminEventResponse> cancelEvent(
+        @PathVariable Long eventId) {
+
+    AdminEventResponse event = adminEventService.cancelEvent(eventId);
+
+    return ApiResponse.success(
+            "Event cancelled successfully by admin",
+            event
     );
 }
 

@@ -175,6 +175,27 @@ public EventResponse cancelEvent(Long eventId, String organizerEmail) {
     return toResponse(cancelledEvent);
 }
 
+    @Transactional
+public EventResponse cancelEventByAdmin(Long eventId) {
+
+    Event event = eventRepository.findById(eventId)
+            .orElseThrow(() -> new ResourceNotFoundException("Event not found"));
+
+    if (event.getStatus() == EventStatus.CANCELLED) {
+        throw new DuplicateResourceException("Event is already cancelled");
+    }
+
+    if (event.getStatus() == EventStatus.COMPLETED) {
+        throw new IllegalArgumentException("Completed events cannot be cancelled");
+    }
+
+    event.setStatus(EventStatus.CANCELLED);
+
+    Event cancelledEvent = eventRepository.save(event);
+
+    return toResponse(cancelledEvent);
+}
+
     private void validateEventDates(
             LocalDateTime startDateTime,
             LocalDateTime endDateTime) {
