@@ -16,7 +16,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import java.time.LocalDateTime;
-
+import com.eventsphere.booking.repository.BookingRepository;
+import com.eventsphere.booking.entity.Booking;
+import com.eventsphere.booking.entity.BookingStatus;
+import com.eventsphere.notification.service.NotificationService;
 import java.util.List;
 
 @Service
@@ -24,13 +27,20 @@ public class EventService {
 
     private final EventRepository eventRepository;
     private final UserRepository userRepository;
+    private final BookingRepository bookingRepository;
+    private final NotificationService notificationService;
 
     public EventService(
-            EventRepository eventRepository,
-            UserRepository userRepository) {
-        this.eventRepository = eventRepository;
-        this.userRepository = userRepository;
-    }
+        EventRepository eventRepository,
+        UserRepository userRepository,
+        BookingRepository bookingRepository,
+        NotificationService notificationService) {
+
+    this.eventRepository = eventRepository;
+    this.userRepository = userRepository;
+    this.bookingRepository = bookingRepository;
+    this.notificationService = notificationService;
+}
 
     @Transactional
     public EventResponse createEvent(EventRequest request, String organizerEmail) {
@@ -170,9 +180,32 @@ public EventResponse cancelEvent(Long eventId, String organizerEmail) {
 
     event.setStatus(EventStatus.CANCELLED);
 
-    Event cancelledEvent = eventRepository.save(event);
+Event cancelledEvent = eventRepository.save(event);
 
-    return toResponse(cancelledEvent);
+notifyConfirmedAttendees(cancelledEvent);
+
+return toResponse(cancelledEvent);
+}
+
+    private void notifyConfirmedAttendees(Event event) {
+
+    List<Booking> bookings = bookingRepository.findByEvent_Id(event.getId());
+
+    for (Booking booking : bookings) {
+
+        if (booking.getStatus() == BookingStatus.CONFIRMED) {
+
+            notificationService.createNotification(
+                    booking.getUser().getId(),
+                    "Event Cancelled",
+                    "The event \"" + event.getTitle()
+                            + "\" has been cancelled by the organizer. "
+                            + "Your booking reference is "
+                            + booking.getBookingReference()
+                            + ". Please check your refund status."
+            );
+        }
+    }
 }
 
     @Transactional
@@ -191,9 +224,11 @@ public EventResponse cancelEventByAdmin(Long eventId) {
 
     event.setStatus(EventStatus.CANCELLED);
 
-    Event cancelledEvent = eventRepository.save(event);
+Event cancelledEvent = eventRepository.save(event);
 
-    return toResponse(cancelledEvent);
+notifyConfirmedAttendees(cancelledEvent);
+
+return toResponse(cancelledEvent);
 }
 
     private void validateEventDates(
