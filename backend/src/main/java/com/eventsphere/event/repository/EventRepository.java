@@ -74,4 +74,9 @@ Long countTotalEvents();
 @Query("SELECT COUNT(e) FROM Event e WHERE e.status = :status")
 Long countEventsByStatus(@Param("status") EventStatus status);
 
+List<Event> findByStatusAndEndDateTimeBefore(
+        EventStatus status,
+        LocalDateTime endDateTime
+);
+
 }
