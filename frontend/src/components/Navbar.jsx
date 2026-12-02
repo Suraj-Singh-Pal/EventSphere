@@ -94,6 +94,15 @@ function Navbar() {
                     My Events
                   </Link>
                 )}
+
+                {user?.role === 'ADMIN' && (
+                  <Link
+                    to="/admin/events"
+                    className={navLinkClass('/admin/events')}
+                  >
+                    Admin Events
+                  </Link>
+                )}
               </>
             )}
 
@@ -149,7 +158,11 @@ function Navbar() {
             type="button"
             onClick={() => setIsMenuOpen((previous) => !previous)}
             className="rounded-xl border border-gray-200 bg-white p-2.5 text-gray-700 transition hover:border-violet-200 hover:bg-violet-50 hover:text-violet-700 sm:hidden"
-            aria-label={isMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-label={
+              isMenuOpen
+                ? 'Close navigation menu'
+                : 'Open navigation menu'
+            }
             aria-expanded={isMenuOpen}
           >
             {isMenuOpen ? (
@@ -190,7 +203,11 @@ function Navbar() {
             type="button"
             onClick={() => setIsMenuOpen((previous) => !previous)}
             className="hidden rounded-xl border border-gray-200 bg-white p-2.5 text-gray-700 transition hover:bg-violet-50 hover:text-violet-700 sm:block lg:hidden"
-            aria-label={isMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-label={
+              isMenuOpen
+                ? 'Close navigation menu'
+                : 'Open navigation menu'
+            }
             aria-expanded={isMenuOpen}
           >
             {isMenuOpen ? (
@@ -272,6 +289,16 @@ function Navbar() {
                       className={mobileLinkClass('/organizer/my-events')}
                     >
                       My Events
+                    </Link>
+                  )}
+
+                  {user?.role === 'ADMIN' && (
+                    <Link
+                      to="/admin/events"
+                      onClick={closeMenu}
+                      className={mobileLinkClass('/admin/events')}
+                    >
+                      Admin Events
                     </Link>
                   )}
                 </>

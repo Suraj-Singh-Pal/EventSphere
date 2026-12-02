@@ -10,6 +10,7 @@ import Dashboard from './pages/Dashboard'
 import MyBookings from './pages/MyBookings'
 import MyEvents from './pages/MyEvents'
 import CreateEvent from './pages/CreateEvent'
+import AdminEvents from './pages/AdminEvents'
 import ProtectedRoute from './components/ProtectedRoute'
 
 function App() {
@@ -45,6 +46,17 @@ function App() {
         <Route
           path="/organizer/events/:eventId/edit"
           element={<CreateEvent />}
+        />
+      </Route>
+
+      <Route
+        element={
+          <ProtectedRoute allowedRoles={['ADMIN']} />
+        }
+      >
+        <Route
+          path="/admin/events"
+          element={<AdminEvents />}
         />
       </Route>
     </Routes>
