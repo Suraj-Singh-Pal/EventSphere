@@ -56,7 +56,7 @@ A public Event Management Platform built using React, Java Spring Boot and MySQL
 - React
 - Vite
 - JavaScript
-- CSS
+- tailwinds CSS
 
 ### Backend
 - Java
