@@ -8,6 +8,8 @@ import Login from './pages/Login'
 import Register from './pages/Register'
 import Dashboard from './pages/Dashboard'
 import MyBookings from './pages/MyBookings'
+import MyEvents from './pages/MyEvents'
+import CreateEvent from './pages/CreateEvent'
 import ProtectedRoute from './components/ProtectedRoute'
 
 function App() {
@@ -23,6 +25,27 @@ function App() {
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/my-bookings" element={<MyBookings />} />
+      </Route>
+
+      <Route
+        element={
+          <ProtectedRoute allowedRoles={['ORGANIZER']} />
+        }
+      >
+        <Route
+          path="/organizer/my-events"
+          element={<MyEvents />}
+        />
+
+        <Route
+          path="/organizer/create-event"
+          element={<CreateEvent />}
+        />
+
+        <Route
+          path="/organizer/events/:eventId/edit"
+          element={<CreateEvent />}
+        />
       </Route>
     </Routes>
   )
