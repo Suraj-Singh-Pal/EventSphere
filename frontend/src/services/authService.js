@@ -1,3 +1,4 @@
+
 import api from './api'
 
 export const registerUser = (userData) => {
@@ -6,4 +7,8 @@ export const registerUser = (userData) => {
 
 export const loginUser = (credentials) => {
   return api.post('/v1/auth/login', credentials)
+}
+
+export const getCurrentUser = () => {
+  return api.get('/v1/auth/me')
 }
