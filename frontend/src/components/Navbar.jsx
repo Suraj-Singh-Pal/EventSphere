@@ -85,6 +85,15 @@ function Navbar() {
                 >
                   My Bookings
                 </Link>
+
+                {user?.role === 'ORGANIZER' && (
+                  <Link
+                    to="/organizer/my-events"
+                    className={navLinkClass('/organizer/my-events')}
+                  >
+                    My Events
+                  </Link>
+                )}
               </>
             )}
 
@@ -255,6 +264,16 @@ function Navbar() {
                   >
                     My Bookings
                   </Link>
+
+                  {user?.role === 'ORGANIZER' && (
+                    <Link
+                      to="/organizer/my-events"
+                      onClick={closeMenu}
+                      className={mobileLinkClass('/organizer/my-events')}
+                    >
+                      My Events
+                    </Link>
+                  )}
                 </>
               )}
 
