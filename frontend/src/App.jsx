@@ -8,9 +8,11 @@ import Login from './pages/Login'
 import Register from './pages/Register'
 import Dashboard from './pages/Dashboard'
 import MyBookings from './pages/MyBookings'
+import MyRefunds from './pages/MyRefunds'
 import MyEvents from './pages/MyEvents'
 import CreateEvent from './pages/CreateEvent'
 import AdminEvents from './pages/AdminEvents'
+import AdminRefunds from './pages/AdminRefunds'
 import ProtectedRoute from './components/ProtectedRoute'
 
 function App() {
@@ -23,11 +25,14 @@ function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
 
+      {/* Protected User Routes */}
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/my-bookings" element={<MyBookings />} />
+        <Route path="/my-refunds" element={<MyRefunds />} />
       </Route>
 
+      {/* Organizer Routes */}
       <Route
         element={
           <ProtectedRoute allowedRoles={['ORGANIZER']} />
@@ -49,6 +54,7 @@ function App() {
         />
       </Route>
 
+      {/* Admin Routes */}
       <Route
         element={
           <ProtectedRoute allowedRoles={['ADMIN']} />
@@ -57,6 +63,11 @@ function App() {
         <Route
           path="/admin/events"
           element={<AdminEvents />}
+        />
+
+        <Route
+          path="/admin/refunds"
+          element={<AdminRefunds />}
         />
       </Route>
     </Routes>

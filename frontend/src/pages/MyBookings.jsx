@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import Navbar from '../components/Navbar'
 import Footer from '../components/Footer'
 import { getMyBookings } from '../services/bookingService'
+import RefundRequestForm from '../components/RefundRequestForm'
 
 function MyBookings() {
   const [bookings, setBookings] = useState([])
@@ -522,6 +523,14 @@ function MyBookings() {
                           </p>
                         </div>
                       </div>
+
+                      {/* Refund Request - confirmed bookings only */}
+                      {booking.status?.toUpperCase() === 'CONFIRMED' && (
+                        <RefundRequestForm
+                          bookingId={booking.id}
+                          onSuccess={handleRefresh}
+                        />
+                      )}
                     </div>
                   </article>
                 ))}

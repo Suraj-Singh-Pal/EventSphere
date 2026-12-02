@@ -1,8 +1,10 @@
+
 package com.eventsphere.refund;
 
 import com.eventsphere.booking.entity.Booking;
 import com.eventsphere.booking.entity.BookingStatus;
 import com.eventsphere.booking.repository.BookingRepository;
+import com.eventsphere.booking.service.BookingService;
 import com.eventsphere.common.exception.ResourceNotFoundException;
 import com.eventsphere.payment.entity.Payment;
 import com.eventsphere.payment.entity.PaymentStatus;
@@ -16,8 +18,9 @@ import com.eventsphere.user.entity.User;
 import com.eventsphere.user.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
-import com.eventsphere.booking.service.BookingService;
+
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 public class RefundService {
@@ -29,49 +32,55 @@ public class RefundService {
     private final BookingService bookingService;
 
     public RefundService(
-        RefundRepository refundRepository,
-        BookingRepository bookingRepository,
-        PaymentRepository paymentRepository,
-        UserRepository userRepository,
-        BookingService bookingService
-) {
-    this.refundRepository = refundRepository;
-    this.bookingRepository = bookingRepository;
-    this.paymentRepository = paymentRepository;
-    this.userRepository = userRepository;
-    this.bookingService = bookingService;
-}
+            RefundRepository refundRepository,
+            BookingRepository bookingRepository,
+            PaymentRepository paymentRepository,
+            UserRepository userRepository,
+            BookingService bookingService
+    ) {
+        this.refundRepository = refundRepository;
+        this.bookingRepository = bookingRepository;
+        this.paymentRepository = paymentRepository;
+        this.userRepository = userRepository;
+        this.bookingService = bookingService;
+    }
 
     @Transactional
-    public RefundResponse requestRefund(Long bookingId, RefundRequest request, String userEmail) {
-
+    public RefundResponse requestRefund(
+            Long bookingId,
+            RefundRequest request,
+            String userEmail
+    ) {
         Booking booking = bookingRepository.findById(bookingId)
-                .orElseThrow(() -> new ResourceNotFoundException("Booking not found"));
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Booking not found"));
 
         if (!booking.getUser().getEmail().equals(userEmail)) {
-            throw new IllegalArgumentException("You are not the owner of this booking");
+            throw new IllegalArgumentException(
+                    "You are not the owner of this booking");
         }
 
         if (booking.getStatus() != BookingStatus.CONFIRMED) {
-            throw new IllegalArgumentException("Only confirmed bookings can be refunded");
+            throw new IllegalArgumentException(
+                    "Only confirmed bookings can be refunded");
         }
 
         Payment payment = paymentRepository.findByBooking_Id(bookingId)
-        .stream()
-        .filter(p -> p.getStatus() == PaymentStatus.SUCCESS)
-        .findFirst()
-        .orElseThrow(() -> new ResourceNotFoundException("Successful payment not found"));
-
-        if (payment.getStatus() != PaymentStatus.SUCCESS) {
-            throw new IllegalArgumentException("Only successfully paid bookings can be refunded");
-        }
+                .stream()
+                .filter(p -> p.getStatus() == PaymentStatus.SUCCESS)
+                .findFirst()
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Successful payment not found"));
 
         if (refundRepository.findByBooking_Id(bookingId).isPresent()) {
-            throw new IllegalArgumentException("Refund request already exists for this booking");
+            throw new IllegalArgumentException(
+                    "Refund request already exists for this booking");
         }
 
         User user = userRepository.findByEmail(userEmail)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("User not found"));
 
         Refund refund = new Refund();
         refund.setBooking(booking);
@@ -85,81 +94,85 @@ public class RefundService {
         return toResponse(savedRefund);
     }
 
-    public java.util.List<RefundResponse> getMyRefunds(String userEmail) {
-
-    return refundRepository.findByUser_EmailOrderByCreatedAtDesc(userEmail)
-            .stream()
-            .map(this::toResponse)
-            .toList();
-}
-
-    public java.util.List<RefundResponse> getAllRefunds() {
-
-    return refundRepository.findAllByOrderByCreatedAtDesc()
-            .stream()
-            .map(this::toResponse)
-            .toList();
-}
-
-@Transactional
-public RefundResponse approveRefund(Long refundId) {
-
-    Refund refund = refundRepository.findById(refundId)
-            .orElseThrow(() -> new ResourceNotFoundException("Refund not found"));
-
-    if (refund.getStatus() != RefundStatus.REQUESTED) {
-        throw new IllegalArgumentException("Only requested refunds can be approved");
+    public List<RefundResponse> getMyRefunds(String userEmail) {
+        return refundRepository
+                .findByUser_EmailOrderByCreatedAtDesc(userEmail)
+                .stream()
+                .map(this::toResponse)
+                .toList();
     }
 
-    refund.setStatus(RefundStatus.APPROVED);
-    refund.setProcessedAt(LocalDateTime.now());
-
-    return toResponse(refundRepository.save(refund));
-}
-
-@Transactional
-public RefundResponse rejectRefund(Long refundId) {
-
-    Refund refund = refundRepository.findById(refundId)
-            .orElseThrow(() -> new ResourceNotFoundException("Refund not found"));
-
-    if (refund.getStatus() != RefundStatus.REQUESTED) {
-        throw new IllegalArgumentException("Only requested refunds can be rejected");
+    public List<RefundResponse> getAllRefunds() {
+        return refundRepository
+                .findAllByOrderByCreatedAtDesc()
+                .stream()
+                .map(this::toResponse)
+                .toList();
     }
-
-    refund.setStatus(RefundStatus.REJECTED);
-    refund.setProcessedAt(LocalDateTime.now());
-
-    return toResponse(refundRepository.save(refund));
-}
 
     @Transactional
-public RefundResponse completeRefund(Long refundId) {
+    public RefundResponse approveRefund(Long refundId) {
+        Refund refund = refundRepository.findById(refundId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Refund not found"));
 
-    Refund refund = refundRepository.findById(refundId)
-            .orElseThrow(() -> new ResourceNotFoundException(
-                    "Refund not found"
-            ));
+        if (refund.getStatus() != RefundStatus.REQUESTED) {
+            throw new IllegalArgumentException(
+                    "Only requested refunds can be approved");
+        }
 
-    if (refund.getStatus() != RefundStatus.APPROVED) {
-        throw new IllegalArgumentException(
-                "Only approved refunds can be completed"
-        );
+        refund.setStatus(RefundStatus.APPROVED);
+        refund.setProcessedAt(LocalDateTime.now());
+
+        return toResponse(refundRepository.save(refund));
     }
 
-    // Cancel the confirmed booking and release ticket inventory
-    bookingService.cancelConfirmedBookingAfterRefund(
-            refund.getBooking().getId()
-    );
+    @Transactional
+    public RefundResponse rejectRefund(Long refundId) {
+        Refund refund = refundRepository.findById(refundId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Refund not found"));
 
-    refund.setStatus(RefundStatus.REFUNDED);
-    refund.setProcessedAt(LocalDateTime.now());
+        if (refund.getStatus() != RefundStatus.REQUESTED) {
+            throw new IllegalArgumentException(
+                    "Only requested refunds can be rejected");
+        }
 
-    return toResponse(refundRepository.save(refund));
-}
+        refund.setStatus(RefundStatus.REJECTED);
+        refund.setProcessedAt(LocalDateTime.now());
+
+        return toResponse(refundRepository.save(refund));
+    }
+
+    @Transactional
+    public RefundResponse completeRefund(Long refundId) {
+        Refund refund = refundRepository.findById(refundId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Refund not found"));
+
+        if (refund.getStatus() != RefundStatus.APPROVED) {
+            throw new IllegalArgumentException(
+                    "Only approved refunds can be completed");
+        }
+
+        // Cancel the confirmed booking and release ticket inventory
+        bookingService.cancelConfirmedBookingAfterRefund(
+                refund.getBooking().getId()
+        );
+
+        // Mark payment as refunded
+        Payment payment = refund.getPayment();
+        payment.setStatus(PaymentStatus.REFUNDED);
+        paymentRepository.save(payment);
+
+        // Mark refund as completed
+        refund.setStatus(RefundStatus.REFUNDED);
+        refund.setProcessedAt(LocalDateTime.now());
+
+        return toResponse(refundRepository.save(refund));
+    }
 
     private RefundResponse toResponse(Refund refund) {
-
         return new RefundResponse(
                 refund.getId(),
                 refund.getBooking().getId(),

@@ -86,6 +86,13 @@ function Navbar() {
                   My Bookings
                 </Link>
 
+                <Link
+                  to="/my-refunds"
+                  className={navLinkClass('/my-refunds')}
+                >
+                  My Refunds
+                </Link>
+
                 {user?.role === 'ORGANIZER' && (
                   <Link
                     to="/organizer/my-events"
@@ -96,12 +103,21 @@ function Navbar() {
                 )}
 
                 {user?.role === 'ADMIN' && (
-                  <Link
-                    to="/admin/events"
-                    className={navLinkClass('/admin/events')}
-                  >
-                    Admin Events
-                  </Link>
+                  <>
+                    <Link
+                      to="/admin/events"
+                      className={navLinkClass('/admin/events')}
+                    >
+                      Admin Events
+                    </Link>
+
+                    <Link
+                      to="/admin/refunds"
+                      className={navLinkClass('/admin/refunds')}
+                    >
+                      Admin Refunds
+                    </Link>
+                  </>
                 )}
               </>
             )}
@@ -282,6 +298,14 @@ function Navbar() {
                     My Bookings
                   </Link>
 
+                  <Link
+                    to="/my-refunds"
+                    onClick={closeMenu}
+                    className={mobileLinkClass('/my-refunds')}
+                  >
+                    My Refunds
+                  </Link>
+
                   {user?.role === 'ORGANIZER' && (
                     <Link
                       to="/organizer/my-events"
@@ -293,13 +317,23 @@ function Navbar() {
                   )}
 
                   {user?.role === 'ADMIN' && (
-                    <Link
-                      to="/admin/events"
-                      onClick={closeMenu}
-                      className={mobileLinkClass('/admin/events')}
-                    >
-                      Admin Events
-                    </Link>
+                    <>
+                      <Link
+                        to="/admin/events"
+                        onClick={closeMenu}
+                        className={mobileLinkClass('/admin/events')}
+                      >
+                        Admin Events
+                      </Link>
+
+                      <Link
+                        to="/admin/refunds"
+                        onClick={closeMenu}
+                        className={mobileLinkClass('/admin/refunds')}
+                      >
+                        Admin Refunds
+                      </Link>
+                    </>
                   )}
                 </>
               )}
