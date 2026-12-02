@@ -7,7 +7,6 @@ import com.eventsphere.event.entity.Event;
 import com.eventsphere.user.entity.User;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.eventsphere.event.entity.Event;
 import com.eventsphere.event.repository.EventRepository;
 import com.eventsphere.user.repository.UserRepository;
 import com.eventsphere.common.exception.ResourceNotFoundException;

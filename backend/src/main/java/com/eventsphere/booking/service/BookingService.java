@@ -19,7 +19,6 @@ import java.math.BigDecimal;
 import java.util.UUID;
 import com.eventsphere.common.exception.ResourceNotFoundException;
 import com.eventsphere.notification.service.NotificationService;
-import com.eventsphere.notification.entity.Notification;
 import com.eventsphere.waitlist.service.WaitlistService;
 import com.eventsphere.waitlist.entity.WaitlistEntry;
 import com.eventsphere.waitlist.entity.WaitlistStatus;
@@ -27,7 +26,6 @@ import java.time.LocalDateTime;
 import com.eventsphere.payment.entity.Payment;
 import com.eventsphere.payment.entity.PaymentStatus;
 import com.eventsphere.payment.repository.PaymentRepository;
-import com.eventsphere.coupon.Coupon;
 import com.eventsphere.coupon.CouponService;
 import com.eventsphere.activitylog.service.EventActivityLogService;
 

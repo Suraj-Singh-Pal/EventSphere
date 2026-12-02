@@ -3,12 +3,11 @@ package com.eventsphere.checkin.repository;
 
 import com.eventsphere.checkin.entity.DigitalTicket;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
 import com.eventsphere.checkin.entity.CheckInStatus;
 import java.util.List;
 import java.util.Optional;
 
-@Repository
+
 public interface DigitalTicketRepository extends JpaRepository<DigitalTicket, Long> {
 
     Optional<DigitalTicket> findByTicketCode(String ticketCode);

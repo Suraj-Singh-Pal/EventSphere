@@ -2,7 +2,6 @@ package com.eventsphere.booking.repository;
 
 import com.eventsphere.booking.entity.Booking;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -13,7 +12,7 @@ import java.util.List;
 import java.util.Optional;
 import java.time.LocalDateTime;
 
-@Repository
+
 public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     List<Booking> findByUser_Id(Long userId);

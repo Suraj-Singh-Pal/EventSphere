@@ -10,7 +10,6 @@ import com.eventsphere.user.entity.User;
 import com.eventsphere.user.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import com.eventsphere.analytics.dto.DailyBookingAnalyticsResponse;
-import java.time.LocalDate;
 import java.util.Map;
 import java.util.List;
 import java.util.stream.Collectors;

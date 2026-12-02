@@ -27,11 +27,13 @@ public class SecurityConfig {
             throws Exception {
 
         AuthenticationEntryPoint authenticationEntryPoint =
-                (request, response, exception) ->
-                        response.sendError(
-                                HttpStatus.UNAUTHORIZED.value(),
-                                "Unauthorized"
-                        );
+        (request, response, authException) -> {
+            System.out.println("AUTHENTICATION ERROR: " + authException.getMessage());
+            response.sendError(
+                    HttpStatus.UNAUTHORIZED.value(),
+                    "Unauthorized"
+            );
+        };
 
         http
                 .csrf(csrf -> csrf.disable())
@@ -43,17 +45,16 @@ public class SecurityConfig {
                 )
 
                 .exceptionHandling(exception -> exception
-        .authenticationEntryPoint((request, response, authException) -> {
-            System.out.println("AUTHENTICATION ERROR: " + authException.getMessage());
-            response.sendError(401, "Unauthorized");
-        })
+        .authenticationEntryPoint(authenticationEntryPoint)
         .accessDeniedHandler((request, response, accessDeniedException) -> {
-    System.out.println("ACCESS DENIED ERROR: " + accessDeniedException.getMessage());
+            System.out.println("ACCESS DENIED ERROR: " + accessDeniedException.getMessage());
 
-    response.setStatus(HttpStatus.FORBIDDEN.value());
-    response.setContentType("application/json");
-    response.getWriter().write("{\"success\":false,\"message\":\"Access Denied\"}");
-})
+            response.setStatus(HttpStatus.FORBIDDEN.value());
+            response.setContentType("application/json");
+            response.getWriter().write(
+                    "{\"success\":false,\"message\":\"Access Denied\"}"
+            );
+        })
 )
 
                 .authorizeHttpRequests(auth -> auth
