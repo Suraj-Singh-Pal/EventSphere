@@ -24,7 +24,12 @@ import com.eventsphere.waitlist.service.WaitlistService;
 import com.eventsphere.waitlist.entity.WaitlistEntry;
 import com.eventsphere.waitlist.entity.WaitlistStatus;
 import java.time.LocalDateTime;
-
+import com.eventsphere.payment.entity.Payment;
+import com.eventsphere.payment.entity.PaymentStatus;
+import com.eventsphere.payment.repository.PaymentRepository;
+import com.eventsphere.coupon.Coupon;
+import com.eventsphere.coupon.CouponService;
+import com.eventsphere.activitylog.service.EventActivityLogService;
 
 @Service
 public class BookingService {
@@ -35,6 +40,9 @@ public class BookingService {
     private final UserRepository userRepository;
     private final NotificationService notificationService;
     private final WaitlistService waitlistService;
+    private final CouponService couponService;
+    private final PaymentRepository paymentRepository;
+    private final EventActivityLogService eventActivityLogService;
 
     public BookingService(
         BookingRepository bookingRepository,
@@ -42,7 +50,10 @@ public class BookingService {
         EventRepository eventRepository,
         UserRepository userRepository,
         NotificationService notificationService,
-        WaitlistService waitlistService
+        WaitlistService waitlistService,
+        CouponService couponService,
+        PaymentRepository paymentRepository,
+        EventActivityLogService eventActivityLogService
 ) {
     this.bookingRepository = bookingRepository;
     this.ticketTypeRepository = ticketTypeRepository;
@@ -50,6 +61,9 @@ public class BookingService {
     this.userRepository = userRepository;
     this.notificationService = notificationService;
     this.waitlistService = waitlistService;
+    this.couponService = couponService;
+    this.paymentRepository = paymentRepository;
+    this.eventActivityLogService = eventActivityLogService;
 }
 
     // Create a booking
@@ -90,9 +104,29 @@ public class BookingService {
             );
         }
 
-        // Calculate total amount
-        BigDecimal totalAmount = ticketType.getPrice()
-                .multiply(BigDecimal.valueOf(request.quantity()));
+        // Calculate original booking amount
+BigDecimal originalAmount = ticketType.getPrice()
+        .multiply(BigDecimal.valueOf(request.quantity()));
+
+BigDecimal discountAmount = BigDecimal.ZERO;
+BigDecimal totalAmount = originalAmount;
+
+com.eventsphere.coupon.Coupon appliedCoupon = null;
+
+// Apply coupon if provided
+if (request.couponCode() != null
+        && !request.couponCode().isBlank()) {
+
+    com.eventsphere.coupon.CouponApplicationResult couponResult =
+            couponService.applyCoupon(
+                    request.couponCode(),
+                    originalAmount
+            );
+
+    appliedCoupon = couponResult.coupon();
+    discountAmount = couponResult.discountAmount();
+    totalAmount = couponResult.finalAmount();
+}
 
         // Reserve ticket inventory
         ticketType.setSoldCount(
@@ -109,22 +143,34 @@ public class BookingService {
         );
 
         booking.setQuantity(request.quantity());
-        booking.setTotalAmount(totalAmount);
-        booking.setStatus(BookingStatus.PENDING);
+booking.setTotalAmount(totalAmount);
+booking.setOriginalAmount(originalAmount);
+booking.setDiscountAmount(discountAmount);
+booking.setCoupon(appliedCoupon);
+booking.setStatus(BookingStatus.PENDING);
         booking.setUser(user);
         booking.setEvent(event);
         booking.setTicketType(ticketType);
 
         Booking savedBooking = bookingRepository.save(booking);
 
-        notificationService.createNotification(
+eventActivityLogService.logActivity(
+        "BOOKING_CREATED",
+        "Booking " + savedBooking.getBookingReference()
+                + " was created for " + savedBooking.getQuantity()
+                + " ticket(s).",
+        user,
+        event
+);
+
+notificationService.createNotification(
         user.getId(),
         "Booking Initiated",
         "Your booking for " + event.getTitle()
                 + " has been initiated. Complete payment to confirm your booking."
 );
 
-        return toResponse(savedBooking);
+return toResponse(savedBooking);
     }
 
     // Get all bookings of the logged-in attendee
@@ -157,6 +203,18 @@ public BookingResponse cancelBooking(
         Long bookingId,
         String userEmail
 ) {
+    return cancelBookingInternal(
+            bookingId,
+            userEmail,
+            "BOOKING_CANCELLED"
+    );
+}
+
+private BookingResponse cancelBookingInternal(
+        Long bookingId,
+        String userEmail,
+        String activityAction
+) {
 
     Booking booking = bookingRepository.findByIdAndUserEmailWithLock(
             bookingId, userEmail
@@ -183,15 +241,83 @@ public BookingResponse cancelBooking(
 
     ticketTypeRepository.save(ticketType);
 
+// Mark pending payments as failed when booking is cancelled
+List<Payment> payments = paymentRepository.findByBooking_Id(
+        booking.getId()
+);
+
+for (Payment payment : payments) {
+    if (payment.getStatus() == PaymentStatus.PENDING) {
+        payment.setStatus(PaymentStatus.FAILED);
+        paymentRepository.save(payment);
+    }
+}
+
     // Update booking status
     booking.setStatus(BookingStatus.CANCELLED);
+    // Mark pending payments as failed when booking is cancelled
+
+
+    // Release coupon usage if a coupon was applied
+if (booking.getCoupon() != null) {
+    couponService.releaseCouponUsage(booking.getCoupon());
+}
 
     Booking cancelledBooking = bookingRepository.save(booking);
+    eventActivityLogService.logActivity(
+        activityAction,
+        "Booking " + booking.getBookingReference()
+                + (activityAction.equals("BOOKING_EXPIRED")
+                        ? " expired automatically."
+                        : " was cancelled."),
+        booking.getUser(),
+        booking.getEvent()
+);
 
 // Process waitlist after inventory is released
 processWaitlistForTicketType(ticketType.getId());
 
 return toResponse(cancelledBooking);
+}
+
+@Transactional
+public void cancelConfirmedBookingAfterRefund(Long bookingId) {
+
+    Booking booking = bookingRepository.findByIdWithLock(bookingId)
+            .orElseThrow(() -> new ResourceNotFoundException(
+                    "Booking not found"
+            ));
+
+    if (booking.getStatus() != BookingStatus.CONFIRMED) {
+        throw new IllegalStateException(
+                "Only confirmed bookings can be cancelled after refund"
+        );
+    }
+
+    TicketType ticketType = ticketTypeRepository.findByIdWithLock(
+            booking.getTicketType().getId()
+    ).orElseThrow(() -> new ResourceNotFoundException(
+            "Ticket type not found"
+    ));
+
+    // Restore ticket inventory
+    ticketType.setSoldCount(
+            ticketType.getSoldCount() - booking.getQuantity()
+    );
+
+    ticketTypeRepository.save(ticketType);
+
+    // Release coupon usage if applied
+    if (booking.getCoupon() != null) {
+        couponService.releaseCouponUsage(booking.getCoupon());
+    }
+
+    // Cancel booking after refund
+    booking.setStatus(BookingStatus.CANCELLED);
+    bookingRepository.save(booking);
+
+    // Process waitlist after inventory release
+    processWaitlistForTicketType(ticketType.getId());
 }
 
 @Transactional
@@ -278,6 +404,35 @@ public void processWaitlistForTicketType(Long ticketTypeId) {
                 booking.getCreatedAt()
         );
     }
+
+    @Transactional
+public void expirePendingBookings() {
+
+    LocalDateTime cutoff = LocalDateTime.now().minusMinutes(15);
+
+    System.out.println(">>> EXPIRY METHOD CALLED <<<");
+    System.out.println(">>> CUTOFF: " + cutoff);
+
+    List<Booking> expiredBookings =
+            bookingRepository.findBookingsForExpiration(
+                    BookingStatus.PENDING,
+                    cutoff
+            );
+
+    for (Booking booking : expiredBookings) {
+
+        try {
+            cancelBookingInternal(
+        booking.getId(),
+        booking.getUser().getEmail(),
+        "BOOKING_EXPIRED"
+);
+
+        } catch (IllegalStateException exception) {
+            // Booking may have changed while expiry is processing.
+        }
+    }
+}
 
     @Transactional
 public void processExpiredWaitlistOffers() {

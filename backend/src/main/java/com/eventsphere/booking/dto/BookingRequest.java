@@ -10,7 +10,9 @@ public record BookingRequest(
 
         @NotNull(message = "Booking quantity is required")
         @Positive(message = "Booking quantity must be greater than zero")
-        Integer quantity
+        Integer quantity,
+
+        String couponCode
 
 ) {
 }

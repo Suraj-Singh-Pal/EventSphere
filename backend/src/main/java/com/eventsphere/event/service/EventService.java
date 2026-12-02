@@ -27,6 +27,8 @@ import com.eventsphere.payment.repository.PaymentRepository;
 import com.eventsphere.refund.entity.Refund;
 import com.eventsphere.refund.entity.RefundStatus;
 import com.eventsphere.refund.repository.RefundRepository;
+import com.eventsphere.booking.dto.AttendeeResponse;
+import com.eventsphere.activitylog.service.EventActivityLogService;
 
 @Service
 public class EventService {
@@ -37,6 +39,7 @@ public class EventService {
     private final NotificationService notificationService;
     private final PaymentRepository paymentRepository;
 private final RefundRepository refundRepository;
+private final EventActivityLogService eventActivityLogService;
 
     public EventService(
         EventRepository eventRepository,
@@ -44,7 +47,9 @@ private final RefundRepository refundRepository;
         BookingRepository bookingRepository,
         NotificationService notificationService,
         PaymentRepository paymentRepository,
-        RefundRepository refundRepository) {
+        RefundRepository refundRepository,
+        EventActivityLogService eventActivityLogService
+) {
 
     this.eventRepository = eventRepository;
     this.userRepository = userRepository;
@@ -52,6 +57,7 @@ private final RefundRepository refundRepository;
     this.notificationService = notificationService;
     this.paymentRepository = paymentRepository;
     this.refundRepository = refundRepository;
+    this.eventActivityLogService = eventActivityLogService;
 }
 
     @Transactional
@@ -81,7 +87,14 @@ private final RefundRepository refundRepository;
 
         Event savedEvent = eventRepository.save(event);
 
-        return toResponse(savedEvent);
+eventActivityLogService.logActivity(
+        "EVENT_CREATED",
+        "Event '" + savedEvent.getTitle() + "' was created as a draft.",
+        organizer,
+        savedEvent
+);
+
+return toResponse(savedEvent);
     }
 
     @Transactional(readOnly = true)
@@ -134,7 +147,14 @@ public EventResponse publishEvent(Long eventId, String organizerEmail) {
 
     Event savedEvent = eventRepository.save(event);
 
-    return toResponse(savedEvent);
+eventActivityLogService.logActivity(
+        "EVENT_PUBLISHED",
+        "Event '" + savedEvent.getTitle() + "' was published.",
+        organizer,
+        savedEvent
+);
+
+return toResponse(savedEvent);
 }
 
     @Transactional
@@ -170,7 +190,14 @@ public EventResponse updateEvent(Long eventId, EventRequest request, String orga
 
     Event updatedEvent = eventRepository.save(event);
 
-    return toResponse(updatedEvent);
+eventActivityLogService.logActivity(
+        "EVENT_UPDATED",
+        "Event '" + updatedEvent.getTitle() + "' was updated.",
+        organizer,
+        updatedEvent
+);
+
+return toResponse(updatedEvent);
 }
 
     @Transactional
@@ -193,6 +220,13 @@ public EventResponse cancelEvent(Long eventId, String organizerEmail) {
     event.setStatus(EventStatus.CANCELLED);
 
 Event cancelledEvent = eventRepository.save(event);
+
+eventActivityLogService.logActivity(
+        "EVENT_CANCELLED",
+        "Event '" + cancelledEvent.getTitle() + "' was cancelled.",
+        organizer,
+        cancelledEvent
+);
 
 notifyConfirmedAttendees(cancelledEvent);
 
@@ -307,6 +341,7 @@ return toResponse(cancelledEvent);
     }
 
     public EventSearchResponse<EventResponse> searchPublishedEvents(
+        String title,
         String city,
         String category,
         LocalDateTime startDate,
@@ -326,6 +361,10 @@ return toResponse(cancelledEvent);
         );
     }
 
+    String normalizedTitle = (title == null || title.isBlank())
+        ? null
+        : title.trim();
+
     String normalizedCity = (city == null || city.isBlank())
             ? null
             : city.trim();
@@ -338,12 +377,13 @@ return toResponse(cancelledEvent);
     Pageable pageable = PageRequest.of(page, size);
 
     Page<Event> eventPage = eventRepository.searchPublishedEvents(
-            EventStatus.PUBLISHED,
-            normalizedCity,
-            normalizedCategory,
-            startDate,
-            pageable
-    );
+        EventStatus.PUBLISHED,
+        normalizedTitle,
+        normalizedCity,
+        normalizedCategory,
+        startDate,
+        pageable
+);
 
     return new EventSearchResponse<>(
             eventPage.getContent().stream()
@@ -356,6 +396,39 @@ return toResponse(cancelledEvent);
             eventPage.isFirst(),
             eventPage.isLast()
     );
+}
+
+public List<AttendeeResponse> getEventAttendees(
+        Long eventId,
+        String organizerEmail
+) {
+
+    User organizer = userRepository.findByEmail(organizerEmail)
+            .orElseThrow(() -> new ResourceNotFoundException(
+                    "Organizer not found"
+            ));
+
+    Event event = eventRepository.findByIdAndOrganizer_Id(
+            eventId,
+            organizer.getId()
+    ).orElseThrow(() -> new ResourceNotFoundException(
+            "Event not found"
+    ));
+
+    List<Booking> bookings = bookingRepository.findByEvent_Id(event.getId());
+
+    return bookings.stream()
+            .map(booking -> new AttendeeResponse(
+                    booking.getId(),
+                    booking.getBookingReference(),
+                    booking.getUser().getName(),
+                    booking.getUser().getEmail(),
+                    booking.getTicketType().getName(),
+                    booking.getQuantity(),
+                    booking.getStatus(),
+                    booking.getCreatedAt()
+            ))
+            .toList();
 }
 
 }

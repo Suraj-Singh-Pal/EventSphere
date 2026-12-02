@@ -39,6 +39,16 @@ public class Booking {
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal totalAmount;
 
+    @Column(nullable = false, precision = 10, scale = 2)
+private BigDecimal originalAmount = BigDecimal.ZERO;
+
+@Column(nullable = false, precision = 10, scale = 2)
+private BigDecimal discountAmount = BigDecimal.ZERO;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+@JoinColumn(name = "coupon_id")
+private com.eventsphere.coupon.Coupon coupon;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private BookingStatus status = BookingStatus.PENDING;
@@ -102,6 +112,30 @@ public class Booking {
     public void setTotalAmount(BigDecimal totalAmount) {
         this.totalAmount = totalAmount;
     }
+
+    public com.eventsphere.coupon.Coupon getCoupon() {
+    return coupon;
+}
+
+public void setCoupon(com.eventsphere.coupon.Coupon coupon) {
+    this.coupon = coupon;
+}
+
+    public BigDecimal getOriginalAmount() {
+    return originalAmount;
+}
+
+public void setOriginalAmount(BigDecimal originalAmount) {
+    this.originalAmount = originalAmount;
+}
+
+public BigDecimal getDiscountAmount() {
+    return discountAmount;
+}
+
+public void setDiscountAmount(BigDecimal discountAmount) {
+    this.discountAmount = discountAmount;
+}
 
     public BookingStatus getStatus() {
         return status;

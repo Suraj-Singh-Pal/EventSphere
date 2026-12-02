@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.eventsphere.notification.service.NotificationService;
 import java.util.UUID;
 import com.eventsphere.waitlist.service.WaitlistService;
+import com.eventsphere.activitylog.service.EventActivityLogService;
 
 @Service
 public class PaymentService {
@@ -27,6 +28,7 @@ public class PaymentService {
     private final BookingRepository bookingRepository;
     private final NotificationService notificationService;
     private final WaitlistService waitlistService;
+    private final EventActivityLogService eventActivityLogService;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -35,12 +37,14 @@ public class PaymentService {
         PaymentRepository paymentRepository,
         BookingRepository bookingRepository,
         NotificationService notificationService,
-        WaitlistService waitlistService
+        WaitlistService waitlistService,
+        EventActivityLogService eventActivityLogService
 ) {
     this.paymentRepository = paymentRepository;
     this.bookingRepository = bookingRepository;
     this.notificationService = notificationService;
     this.waitlistService = waitlistService;
+    this.eventActivityLogService = eventActivityLogService;
 }
 
     @Transactional
@@ -147,6 +151,15 @@ public class PaymentService {
 
     payment.setStatus(PaymentStatus.SUCCESS);
     booking.setStatus(BookingStatus.CONFIRMED);
+
+    eventActivityLogService.logActivity(
+            "BOOKING_CONFIRMED",
+            "Booking " + booking.getBookingReference()
+                    + " was confirmed after successful payment.",
+            booking.getUser(),
+            booking.getEvent()
+    );
+
     waitlistService.markOfferCompleted(booking.getId());
 
     notificationService.createNotification(

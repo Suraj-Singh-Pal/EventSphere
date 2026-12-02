@@ -131,6 +131,7 @@ public ApiResponse<EventResponse> cancelEvent(
 
 @GetMapping("/search")
 public ApiResponse<EventSearchResponse<EventResponse>> searchEvents(
+        @RequestParam(required = false) String title,
         @RequestParam(required = false) String city,
         @RequestParam(required = false) String category,
         @RequestParam(required = false)
@@ -141,13 +142,14 @@ public ApiResponse<EventSearchResponse<EventResponse>> searchEvents(
 ) {
 
     EventSearchResponse<EventResponse> response =
-            eventService.searchPublishedEvents(
-                    city,
-                    category,
-                    startDate,
-                    page,
-                    size
-            );
+        eventService.searchPublishedEvents(
+                title,
+                city,
+                category,
+                startDate,
+                page,
+                size
+        );
 
     return ApiResponse.success(
             "Events fetched successfully",

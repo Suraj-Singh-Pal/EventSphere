@@ -36,6 +36,10 @@ long countByOrganizer_IdAndStatus(
         SELECT e FROM Event e
         WHERE e.status = :status
         AND (
+    :title IS NULL
+    OR LOWER(e.title) LIKE LOWER(CONCAT('%', :title, '%'))
+)
+        AND (
             :city IS NULL
             OR LOWER(e.city) LIKE LOWER(CONCAT('%', :city, '%'))
         )
@@ -51,6 +55,7 @@ long countByOrganizer_IdAndStatus(
         """)
 Page<Event> searchPublishedEvents(
         @Param("status") EventStatus status,
+        @Param("title") String title,
         @Param("city") String city,
         @Param("category") String category,
         @Param("startDate") LocalDateTime startDate,

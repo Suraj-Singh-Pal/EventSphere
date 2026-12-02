@@ -16,7 +16,7 @@ import com.eventsphere.user.entity.User;
 import com.eventsphere.user.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
-
+import com.eventsphere.booking.service.BookingService;
 import java.time.LocalDateTime;
 
 @Service
@@ -26,18 +26,21 @@ public class RefundService {
     private final BookingRepository bookingRepository;
     private final PaymentRepository paymentRepository;
     private final UserRepository userRepository;
+    private final BookingService bookingService;
 
     public RefundService(
-            RefundRepository refundRepository,
-            BookingRepository bookingRepository,
-            PaymentRepository paymentRepository,
-            UserRepository userRepository
-    ) {
-        this.refundRepository = refundRepository;
-        this.bookingRepository = bookingRepository;
-        this.paymentRepository = paymentRepository;
-        this.userRepository = userRepository;
-    }
+        RefundRepository refundRepository,
+        BookingRepository bookingRepository,
+        PaymentRepository paymentRepository,
+        UserRepository userRepository,
+        BookingService bookingService
+) {
+    this.refundRepository = refundRepository;
+    this.bookingRepository = bookingRepository;
+    this.paymentRepository = paymentRepository;
+    this.userRepository = userRepository;
+    this.bookingService = bookingService;
+}
 
     @Transactional
     public RefundResponse requestRefund(Long bookingId, RefundRequest request, String userEmail) {
@@ -134,11 +137,20 @@ public RefundResponse rejectRefund(Long refundId) {
 public RefundResponse completeRefund(Long refundId) {
 
     Refund refund = refundRepository.findById(refundId)
-            .orElseThrow(() -> new ResourceNotFoundException("Refund not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(
+                    "Refund not found"
+            ));
 
     if (refund.getStatus() != RefundStatus.APPROVED) {
-        throw new IllegalArgumentException("Only approved refunds can be completed");
+        throw new IllegalArgumentException(
+                "Only approved refunds can be completed"
+        );
     }
+
+    // Cancel the confirmed booking and release ticket inventory
+    bookingService.cancelConfirmedBookingAfterRefund(
+            refund.getBooking().getId()
+    );
 
     refund.setStatus(RefundStatus.REFUNDED);
     refund.setProcessedAt(LocalDateTime.now());

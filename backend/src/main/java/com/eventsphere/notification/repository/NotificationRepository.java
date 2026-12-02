@@ -16,4 +16,10 @@ public interface NotificationRepository
             Long notificationId, Long userId);
 
     long countByUser_IdAndReadFalse(Long userId);
+
+    boolean existsByUser_IdAndTitleAndMessage(
+        Long userId,
+        String title,
+        String message
+);
 }

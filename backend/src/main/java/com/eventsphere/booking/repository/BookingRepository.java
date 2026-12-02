@@ -11,6 +11,7 @@ import com.eventsphere.booking.entity.BookingStatus;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
+import java.time.LocalDateTime;
 
 @Repository
 public interface BookingRepository extends JpaRepository<Booking, Long> {
@@ -30,6 +31,12 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 Optional<Booking> findByIdAndUserEmailWithLock(
         @Param("bookingId") Long bookingId,
         @Param("email") String email
+);
+
+@Lock(LockModeType.PESSIMISTIC_WRITE)
+@Query("SELECT b FROM Booking b WHERE b.id = :bookingId")
+Optional<Booking> findByIdWithLock(
+        @Param("bookingId") Long bookingId
 );
 
 long countByEvent_Organizer_Id(Long organizerId);
@@ -83,6 +90,27 @@ Long sumTicketsByStatus(@Param("status") BookingStatus status);
 
 @Query("SELECT COALESCE(SUM(b.totalAmount), 0) FROM Booking b WHERE b.status = :status")
 BigDecimal sumRevenueByStatus(@Param("status") BookingStatus status);
+
+@Query("""
+        SELECT b FROM Booking b
+        WHERE b.status = :status
+        AND b.createdAt <= :cutoff
+        """)
+List<Booking> findBookingsForExpiration(
+        @Param("status") BookingStatus status,
+        @Param("cutoff") LocalDateTime cutoff
+);
+
+@Query("""
+        SELECT b FROM Booking b
+        WHERE b.status = :status
+        AND b.event.startDateTime BETWEEN :start AND :end
+        """)
+List<Booking> findConfirmedBookingsForEventReminders(
+        @Param("status") BookingStatus status,
+        @Param("start") LocalDateTime start,
+        @Param("end") LocalDateTime end
+);
 
 }
 
