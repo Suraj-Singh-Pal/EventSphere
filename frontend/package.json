@@ -10,9 +10,16 @@
     "preview": "vite preview"
   },
   "dependencies": {
+<<<<<<< HEAD
     "nodemon": "^3.1.14",
+=======
+    "@tailwindcss/vite": "^4.3.5",
+    "axios": "^1.21.1",
+>>>>>>> 6c84efa13c59a11fcf95014b546d5899a431656c
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7",
+    "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
     "@types/react": "^19.3.0",
